@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>冰—反照率回饋實驗室｜簡化能量平衡模型與雪球地球</title>
+<meta name="description" content="零維簡化能量平衡模型：冰覆蓋率隨溫度變化形成冰—反照率正回饋，示範多重平衡、遲滯現象與臨界點（雪球地球 vs 溫暖地球）。">
+<style>
+:root{
+  --bg:#eef3f8; --card:#ffffff; --ink:#16283a; --muted:#54687c; --line:#d3dfea;
+  --accent:#1565c0; --ice:#4fc3f7; --warm:#ef6c00; --bad:#c62828; --ok:#2e7d32; --chip:#e3eef9;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.55}
+header{background:linear-gradient(135deg,#0d2c4d,#1565c0 55%,#4fc3f7);color:#fff;padding:26px 16px 20px}
+.wrap{max-width:1060px;margin:0 auto;padding:0 14px}
+header h1{margin:0 0 6px;font-size:clamp(22px,4.5vw,34px)}
+header p{margin:0;opacity:.93;max-width:780px}
+.badge{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.55);
+  border-radius:999px;padding:2px 12px;font-size:13px;margin-bottom:10px}
+main{padding:16px 0 8px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px;
+  box-shadow:0 1px 4px rgba(15,45,80,.07)}
+h2{margin:0 0 8px;font-size:19px}
+p.note{color:var(--muted);margin:4px 0 10px;font-size:14px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{font:inherit;cursor:pointer;border:1px solid var(--accent);background:#fff;color:var(--accent);
+  border-radius:999px;padding:7px 14px;font-size:14px}
+button:hover{background:var(--chip)}
+button.active{background:var(--accent);color:#fff}
+button.warn{border-color:var(--warm);color:var(--warm)}
+button.warn:hover{background:#fdf0e2}
+button:disabled{opacity:.45;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0 4px}
+.kpi{background:var(--chip);border-radius:12px;padding:10px 12px}
+.kpi .lab{font-size:12.5px;color:var(--muted)}
+.kpi .val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:12px;color:var(--muted)}
+canvas{width:100%;height:auto;display:block;background:#fbfdff;border:1px solid var(--line);border-radius:10px}
+.grid2{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:860px){.grid2{grid-template-columns:1fr 1fr}}
+.controls{display:grid;grid-template-columns:1fr;gap:4px 26px}
+@media(min-width:860px){.controls{grid-template-columns:1fr 1fr}}
+label.ctl{display:block;font-size:14.5px;margin:8px 0}
+label.ctl .row{display:flex;align-items:center;gap:10px}
+label.ctl output{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;min-width:118px;text-align:right}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:13px}
+.tblwrap{overflow-x:auto}
+.stable{color:var(--ok);font-weight:700}.unstable{color:var(--bad);font-weight:700}
+.insight{background:#fff8ec;border:1px solid #f0dcb4;border-radius:12px;padding:12px 14px;font-size:14.5px;margin-top:10px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+ul.formulas{margin:6px 0;padding-left:20px}
+footer{color:var(--muted);font-size:13px;padding:10px 0 34px}
+footer .card{background:#e8eff6}
+.legend{font-size:13px;color:var(--muted);margin:6px 0 0}
+.sw{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin:0 4px 2px 10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="badge">簡化能量平衡模型（0 維 EBM）</span>
+    <h1>🧊 冰—反照率回饋實驗室</h1>
+    <p>溫度越低，冰雪覆蓋越多，地表反照率越高、吸收的陽光越少，於是更冷——這是地球氣候最經典的正回饋。
+    這個簡化能量平衡模型讓你親手找到「溫暖地球」與「雪球地球」兩個穩定平衡、夾在中間的不穩定平衡，
+    以及跨越臨界點後回不去的遲滯（hysteresis）現象。</p>
+  </div>
+</header>
+<main class="wrap">
+
+<section class="card">
+  <h2>情境與即時狀態</h2>
+  <div class="btnrow" id="presets">
+    <button type="button" data-preset="present">🌍 現今地球</button>
+    <button type="button" data-preset="snowball">❄️ 雪球地球</button>
+    <button type="button" data-preset="weak">弱回饋（無雙穩態）</button>
+    <button type="button" data-preset="strong">強回饋（寬遲滯）</button>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <p class="note" id="state-note"></p>
+  <div class="btnrow">
+    <button type="button" id="play">▶ 開始時間積分</button>
+    <button type="button" id="step-year">前進 10 年</button>
+    <button type="button" id="shock-cold" class="warn">🥶 冷衝擊：T 設為 −30 °C</button>
+    <button type="button" id="shock-warm" class="warn">🥵 暖衝擊：T 設為 +25 °C</button>
+    <button type="button" id="reset-traj">清除軌跡</button>
+  </div>
+  <canvas id="time-chart" width="960" height="400"></canvas>
+  <p class="legend">時間積分：全球平均溫度 T(t)（RK4 積分）。衝擊後系統會回到原平衡，或跨過不穩定平衡被吸往另一個穩定態。</p>
+</section>
+
+<section class="card">
+  <h2>參數控制</h2>
+  <div class="controls">
+    <label class="ctl">CO₂ 等效輻射強迫 F
+      <span class="row"><input type="range" id="forcing" min="-16" max="30" step="0.1" value="0">
+      <output id="forcing-out"></output></span></label>
+    <label class="ctl">太陽常數比例（相對現今）
+      <span class="row"><input type="range" id="solar" min="0.8" max="1.1" step="0.005" value="1">
+      <output id="solar-out"></output></span></label>
+    <label class="ctl">冰雪反照率 α<sub>ice</sub>
+      <span class="row"><input type="range" id="alpha-ice" min="0.4" max="0.85" step="0.01" value="0.52">
+      <output id="alpha-ice-out"></output></span></label>
+    <label class="ctl">無冰反照率 α<sub>warm</sub>
+      <span class="row"><input type="range" id="alpha-warm" min="0.1" max="0.45" step="0.01" value="0.30">
+      <output id="alpha-warm-out"></output></span></label>
+    <label class="ctl">冰線轉換溫度 T<sub>c</sub>（°C）
+      <span class="row"><input type="range" id="t-center" min="-20" max="10" step="0.5" value="0">
+      <output id="t-center-out"></output></span></label>
+    <label class="ctl">轉換寬度 w（°C，越小回饋越陡）
+      <span class="row"><input type="range" id="width" min="0.8" max="12" step="0.2" value="2.5">
+      <output id="width-out"></output></span></label>
+    <label class="ctl">長波回饋參數 B（W/m²/°C，越大越穩定）
+      <span class="row"><input type="range" id="b-param" min="0.8" max="4" step="0.1" value="2">
+      <output id="b-param-out"></output></span></label>
+    <label class="ctl">熱容量 C（W·yr/m²/°C，決定反應速度）
+      <span class="row"><input type="range" id="heat-cap" min="1" max="40" step="0.5" value="8">
+      <output id="heat-cap-out"></output></span></label>
+  </div>
+  <p class="note">F 以 CO₂ 強迫公式 F = 5.35·ln(C/C₀) 換算倍數顯示（C₀ 為工業化前濃度）。
+  注意：把 F 往下調，溫暖平衡不會立刻消失——要到臨界強迫以下才會突然崩落成雪球地球。</p>
+</section>
+
+<section class="card">
+  <h2>平衡點與穩定性</h2>
+  <p class="note">平衡點滿足「吸收的太陽輻射 + F = 射出的長波輻射」。下圖左：淨能量收支隨 T 的變化，
+  與零線的交點即平衡點（斜率為負＝穩定、為正＝不穩定）。右：反照率 α(T) 與冰覆蓋比例。</p>
+  <div class="grid2">
+    <div><canvas id="net-chart" width="640" height="420"></canvas>
+      <p class="legend"><span class="sw" style="background:#1565c0"></span>淨收支（W/m²）
+      <span class="sw" style="background:#2e7d32"></span>穩定平衡
+      <span class="sw" style="background:#c62828"></span>不穩定平衡</p></div>
+    <div><canvas id="alpha-chart" width="640" height="420"></canvas>
+      <p class="legend"><span class="sw" style="background:#0288d1"></span>反照率 α(T)
+      <span class="sw" style="background:#90caf9"></span>冰覆蓋比例（相對）</p></div>
+  </div>
+  <div class="tblwrap" style="margin-top:12px">
+  <table id="eq-table">
+    <thead><tr><th>平衡點</th><th>T（°C）</th><th>α</th><th>穩定性</th><th>回饋增益 g</th></tr></thead>
+    <tbody id="eq-body"></tbody>
+  </table>
+  </div>
+  <div class="insight" id="eq-insight"></div>
+</section>
+
+<section class="card">
+  <h2>遲滯與臨界點演示</h2>
+  <p class="note">下圖是平衡溫度對強迫 F 的分支圖：上下兩支為穩定平衡（溫暖／雪球），中間紅色為不穩定分支。
+  兩支穩定平衡在不同 F 值消失（鞍結分岔），因此「融化雪球」需要的強迫遠大於「凍結溫暖地球」的強迫——路徑不可逆。</p>
+  <canvas id="hyst-chart" width="960" height="460"></canvas>
+  <p class="legend"><span class="sw" style="background:#ef6c00"></span>溫暖穩定支
+    <span class="sw" style="background:#0288d1"></span>雪球穩定支
+    <span class="sw" style="background:#c62828"></span>不穩定支
+    <span class="sw" style="background:#333"></span>目前狀態／掃描軌跡</p>
+  <div class="btnrow">
+    <button type="button" id="ramp-down" class="warn">⬇ 緩慢降低 F 至 −16（尋找凍結臨界點）</button>
+    <button type="button" id="ramp-up" class="warn">⬆ 緩慢升高 F 至 +30（尋找融化臨界點）</button>
+    <button type="button" id="ramp-stop" disabled>停止掃描</button>
+  </div>
+  <p class="note" id="ramp-note">掃描時 F 每模擬年改變 0.15 W/m²，融化雪球所需的強迫遠大於凍結——這正是雪球地球需要累積巨量 CO₂ 才融化的原因，溫度即時積分跟隨；跨過臨界點時溫度會突然跳變。</p>
+</section>
+
+<section class="card">
+  <h2>模型方程式（簡化能量平衡模型）</h2>
+  <ul class="formulas">
+    <li><b>能量平衡</b>：C·dT/dt = (S₀/4)·(1 − α(T)) − (A + B·T) + F。
+      S₀ = 1361 W/m²（太陽常數），除以 4 是球面幾何因子；A = 208 W/m²、B 為長波回饋參數（線性化 OLR）；F 為外加輻射強迫。</li>
+    <li><b>冰—反照率關係</b>：α(T) = α<sub>warm</sub> + (α<sub>ice</sub> − α<sub>warm</sub>) / (1 + exp((T − T<sub>c</sub>)/w))，
+      以 logistic 函數平滑連接無冰與全冰反照率，T<sub>c</sub> 為轉換中心、w 為轉換寬度。</li>
+    <li><b>回饋增益</b>：g = [(S₀/4)·|dα/dT|] / B。g &gt; 1 表示冰—反照率正回饋壓過長波負回饋，該溫度附近的平衡不穩定，
+      這正是雙穩態與臨界點的來源。</li>
+    <li><b>平衡求解</b>：在 T ∈ [−90, 70] °C 掃描淨收支符號變化並以二分法精修；穩定性由淨收支對 T 的斜率判定。
+      時間積分使用四階 Runge–Kutta（dt = 0.02 年）。</li>
+    <li><b>參數校準</b>：預設參數使 F = 0 時溫暖平衡約在 +15 °C、α ≈ 0.30（接近現今地球），雪球平衡約在 −22 °C、α ≈ 0.52（全球平均有效反照率，含雲的影響，故低於純冰面）。</li>
+  </ul>
+  <p class="note">這是刻意簡化的零維（全球平均）模型：沒有緯度、季節、雲、水汽與碳循環回饋、海洋熱輸送或冰蓋動力學。
+  真實地球的雪球事件與冰期循環涉及這些過程，臨界強迫的數值不可直接套用到現實預測；本模型的價值在於呈現正回饋如何產生多重平衡與遲滯。</p>
+</section>
+
+</main>
+<footer><div class="wrap"><section class="card">
+  <h2 style="font-size:15px">免責聲明</h2>
+  <p>本頁為教學與探索用途的簡化能量平衡模型，所有參數與臨界值皆為示範性質，不代表真實氣候系統的預測，
+  亦不構成任何氣候政策或風險評估建議。所有計算皆在本機瀏覽器完成，不上傳任何資料。</p>
+</section></div></footer>
+<script>
+"use strict";
+/* ---------- zero-dimensional energy-balance model ----------
+   C dT/dt = (S0/4)(1 - alpha(T)) - (A + B T) + F
+   alpha(T) = alphaWarm + (alphaIce-alphaWarm)/(1+exp((T-Tc)/w))   */
+var S0=1361, A_OLR=208;
+var DEFAULTS={forcing:0,solar:1,alphaIce:0.52,alphaWarm:0.30,tCenter:0,width:2.5,b:2,heatCap:8};
+function withDefaults(p){
+  var out={},k;
+  for(k in DEFAULTS) out[k]=(p&&p[k]!=null)?Number(p[k]):DEFAULTS[k];
+  return out;
+}
+/* internal fast paths: p must already be complete (see withDefaults) */
+function _ice(T,p){
+  var x=(T-p.tCenter)/Math.max(0.05,p.width);
+  if(x>60) return 0;
+  if(x<-60) return 1;
+  return 1/(1+Math.exp(x));
+}
+function _albedo(T,p){ return p.alphaWarm+(p.alphaIce-p.alphaWarm)*_ice(T,p); }
+function _dAlbedo(T,p){
+  var f=_ice(T,p);
+  return -(p.alphaIce-p.alphaWarm)*f*(1-f)/Math.max(0.05,p.width);
+}
+function _net(T,p){
+  return (S0*p.solar/4)*(1-_albedo(T,p))-(A_OLR+p.b*T)+p.forcing;
+}
+function _dNet(T,p){ return -(S0*p.solar/4)*_dAlbedo(T,p)-p.b; }
+function _gain(T,p){ return (S0*p.solar/4)*Math.abs(_dAlbedo(T,p))/p.b; }
+
+function iceFraction(T,p){ return _ice(T,withDefaults(p)); }
+function albedo(T,p){ return _albedo(T,withDefaults(p)); }
+function dAlbedoDT(T,p){ return _dAlbedo(T,withDefaults(p)); }
+function absorbed(T,p){
+  p=withDefaults(p);
+  return (S0*p.solar/4)*(1-_albedo(T,p));
+}
+function olr(T,p){ p=withDefaults(p); return A_OLR+p.b*T; }
+function netFlux(T,p){ return _net(T,withDefaults(p)); }
+function dNetDT(T,p){ return _dNet(T,withDefaults(p)); }
+// feedback gain g = albedo feedback strength / longwave damping; g>1 => unstable
+function feedbackGain(T,p){ return _gain(T,withDefaults(p)); }
+function co2Multiple(forcing){ return Math.exp(forcing/5.35); }
+
+function findEquilibria(p,step){
+  p=withDefaults(p);
+  var roots=[],Tmin=-90,Tmax=70; step=step||0.05;
+  var prevT=Tmin,prevF=_net(prevT,p);
+  for(var T=Tmin+step;T<=Tmax+1e-9;T+=step){
+    var f=_net(T,p);
+    if(prevF===0||prevF*f<0){
+      var lo=prevT,hi=T,flo=prevF;
+      for(var i=0;i<60;i++){
+        var mid=(lo+hi)/2,fm=_net(mid,p);
+        if(flo*fm<=0){hi=mid;}else{lo=mid;flo=fm;}
+      }
+      var root=(lo+hi)/2;
+      if(!roots.length||Math.abs(root-roots[roots.length-1].T)>1e-6){
+        roots.push({T:root,alpha:_albedo(root,p),ice:_ice(root,p),
+          stable:_dNet(root,p)<0,slope:_dNet(root,p),gain:_gain(root,p)});
+      }
+    }
+    prevT=T;prevF=f;
+  }
+  return roots;
+}
+// Critical forcing where a stable branch disappears (saddle-node), by bisection
+// on the equilibrium count. direction: -1 search below current F, +1 above.
+function criticalForcing(p,direction,loBound,hiBound){
+  p=withDefaults(p);
+  if(findEquilibria(p,0.2).length<3) return null;
+  var lo=(loBound==null?-40:loBound),hi=(hiBound==null?40:hiBound);
+  function countAt(F){
+    var q=withDefaults(p); q.forcing=F; return findEquilibria(q,0.2).length;
+  }
+  if(direction<0){
+    if(countAt(lo)>=3) return null;
+    var a=lo,b=p.forcing; // count(a)<3, count(b)>=3
+    for(var i=0;i<26;i++){var m=(a+b)/2; if(countAt(m)>=3)b=m; else a=m;}
+    return (a+b)/2;
+  }else{
+    if(countAt(hi)>=3) return null;
+    var c=p.forcing,d=hi; // count(c)>=3, count(d)<3
+    for(var j=0;j<26;j++){var m2=(c+d)/2; if(countAt(m2)>=3)c=m2; else d=m2;}
+    return (c+d)/2;
+  }
+}
+// RK4 time integration; returns trajectory [{t,T,alpha,forcing}]
+function integrate(T0,p,years,dt,forcingFn){
+  p=withDefaults(p);
+  dt=dt||0.02; years=(years==null?100:years);
+  var q=withDefaults(p);
+  function forcingAt(tt){ return forcingFn?forcingFn(tt):p.forcing; }
+  var traj=[{t:0,T:T0,alpha:_albedo(T0,p),forcing:forcingAt(0)}];
+  var T=T0,t=0,steps=Math.round(years/dt);
+  function deriv(tt,TT){
+    q.forcing=forcingAt(tt);
+    return _net(TT,q)/q.heatCap;
+  }
+  for(var i=0;i<steps;i++){
+    var k1=deriv(t,T),k2=deriv(t+dt/2,T+dt*k1/2),
+        k3=deriv(t+dt/2,T+dt*k2/2),k4=deriv(t+dt,T+dt*k3);
+    T+=dt*(k1+2*k2+2*k3+k4)/6; t+=dt;
+    if(i%5===4||i===steps-1){
+      traj.push({t:t,T:T,alpha:_albedo(T,p),forcing:forcingAt(t)});
+    }
+  }
+  return traj;
+}
+// Equilibrium branches over a forcing range, for the hysteresis diagram.
+function hysteresisBranches(p,fMin,fMax,nF){
+  p=withDefaults(p);
+  fMin=(fMin==null?-16:fMin); fMax=(fMax==null?30:fMax); nF=nF||121;
+  var pts=[];
+  for(var i=0;i<nF;i++){
+    var F=fMin+(fMax-fMin)*i/(nF-1);
+    var q=withDefaults(p); q.forcing=F;
+    findEquilibria(q,0.25).forEach(function(eq){
+      pts.push({forcing:F,T:eq.T,stable:eq.stable});
+    });
+  }
+  return pts;
+}
+/* ---------- state & UI ---------- */
+var PRESETS={
+  present:{label:"現今地球",T:15,params:{}},
+  snowball:{label:"雪球地球",T:-22,params:{}},
+  weak:{label:"弱回饋",T:8,params:{width:10,alphaIce:0.45}},
+  strong:{label:"強回饋",T:15,params:{width:1.2,alphaIce:0.70}}
+};
+var state={params:withDefaults(null),T:15,time:0,trajectory:[{t:0,T:15,forcing:0}],
+  playing:false,ramp:null,preset:"present",branches:null,critLow:null,critHigh:null,equilibria:[]};
+var timer=null;
+function $(id){return document.getElementById(id);}
+function fmt(x,d){return (x==null||!isFinite(x))?"–":Number(x).toFixed(d==null?2:d);}
+function signed(x,d){return (x>0?"+":"")+fmt(x,d);}
+
+var SLIDERS=[
+  ["forcing","forcing",function(v){return signed(v,1)+" W/m²（CO₂ ×"+fmt(co2Multiple(v),2)+"）";}],
+  ["solar","solar",function(v){return fmt(100*v,1)+"%（"+fmt(S0*v,0)+" W/m²）";}],
+  ["alpha-ice","alphaIce",function(v){return fmt(v,2);}],
+  ["alpha-warm","alphaWarm",function(v){return fmt(v,2);}],
+  ["t-center","tCenter",function(v){return fmt(v,1)+" °C";}],
+  ["width","width",function(v){return fmt(v,1)+" °C";}],
+  ["b-param","b",function(v){return fmt(v,1)+" W/m²/°C";}],
+  ["heat-cap","heatCap",function(v){return fmt(v,1)+" W·yr/m²/°C";}]
+];
+function syncSliders(){
+  SLIDERS.forEach(function(s){
+    $(s[0]).value=state.params[s[1]];
+    $(s[0]+"-out").textContent=s[2](state.params[s[1]]);
+  });
+}
+function markPresetButtons(){
+  var btns=document.querySelectorAll("#presets button");
+  for(var i=0;i<btns.length;i++)
+    btns[i].classList.toggle("active",btns[i].getAttribute("data-preset")===state.preset);
+}
+function regimeLabel(T,eqs){
+  var stable=eqs.filter(function(e){return e.stable;});
+  if(stable.length<2) return "單一平衡（無雙穩態）";
+  var cold=Math.min.apply(null,stable.map(function(e){return e.T;}));
+  var warm=Math.max.apply(null,stable.map(function(e){return e.T;}));
+  if(Math.abs(T-cold)<Math.abs(T-warm)) return "雪球地球態";
+  return "溫暖地球態";
+}
+function refreshDerived(recomputeBranches){
+  state.equilibria=findEquilibria(state.params);
+  if(recomputeBranches){
+    // branches/criticals depend on shape params, not on current forcing value
+    var base=withDefaults(state.params); base.forcing=0;
+    state.branches=hysteresisBranches(base,-16,30,93);
+    var probe=withDefaults(state.params);
+    // criticals are absolute forcing values; probe from a bistable forcing if needed
+    if(findEquilibria(probe,0.2).length<3){
+      var found=null;
+      for(var F=-16;F<=30;F+=0.5){ probe.forcing=F;
+        if(findEquilibria(probe,0.2).length>=3){found=F;break;} }
+      if(found==null){ state.critLow=null; state.critHigh=null; }
+      else{ probe.forcing=found;
+        state.critLow=criticalForcing(probe,-1,-40,160);
+        state.critHigh=criticalForcing(probe,1,-40,160); }
+    }else{
+      state.critLow=criticalForcing(probe,-1,-40,160);
+      state.critHigh=criticalForcing(probe,1,-40,160);
+    }
+  }
+  updateOutputs();
+}
+function updateOutputs(){
+  var p=state.params,T=state.T,eqs=state.equilibria;
+  var net=netFlux(T,p),gain=feedbackGain(T,p);
+  var kpis=[
+    ["全球平均溫度 T",fmt(T,1)+" °C",regimeLabel(T,eqs)],
+    ["反照率 α",fmt(albedo(T,p),3),"冰覆蓋比例 ≈ "+fmt(100*iceFraction(T,p),0)+"%"],
+    ["吸收太陽輻射",fmt(absorbed(T,p),1)+" W/m²","(S₀/4)(1−α)"],
+    ["射出長波 OLR",fmt(olr(T,p),1)+" W/m²","A + B·T"],
+    ["淨能量收支",signed(net,2)+" W/m²",Math.abs(net)<0.05?"近乎平衡":(net>0?"升溫中 ↑":"降溫中 ↓")],
+    ["回饋增益 g（目前 T）",fmt(gain,2),gain>1?"g>1：正回饋主導，不穩定區":"g<1：長波負回饋主導"],
+    ["模擬時間",fmt(state.time,1)+" 年","熱容量 C = "+fmt(p.heatCap,1)],
+    ["平衡點個數",String(eqs.length),eqs.length>=3?"雙穩態：兩個穩定 + 一個不穩定":"單穩態"]
+  ];
+  $("kpis").innerHTML=kpis.map(function(k){
+    return '<div class="kpi"><div class="lab">'+k[0]+'</div><div class="val">'+k[1]+
+      '</div><div class="sub">'+k[2]+"</div></div>";
+  }).join("");
+  $("state-note").textContent="目前 F = "+signed(p.forcing,1)+" W/m²（CO₂ 約為工業化前的 "+
+    fmt(co2Multiple(p.forcing),2)+" 倍）。"+
+    (state.critLow!=null?"凍結臨界強迫 ≈ "+signed(state.critLow,2)+" W/m²；":"")+
+    (state.critHigh!=null?"融化臨界強迫 ≈ "+signed(state.critHigh,2)+" W/m²。":"");
+  // equilibrium table
+  var names=eqs.length>=3?["雪球地球（冷）","不穩定門檻","溫暖地球（暖）"]:null;
+  $("eq-body").innerHTML=eqs.map(function(eq,i){
+    var name=names?names[i]:(eq.stable?"唯一平衡":"不穩定平衡");
+    return "<tr><td>"+name+"</td><td>"+fmt(eq.T,2)+"</td><td>"+fmt(eq.alpha,3)+
+      "</td><td class='"+(eq.stable?"stable":"unstable")+"'>"+(eq.stable?"穩定":"不穩定")+
+      "</td><td>"+fmt(eq.gain,2)+"</td></tr>";
+  }).join("")||"<tr><td colspan='5'>無平衡點（參數超出模型範圍）</td></tr>";
+  var ins=$("eq-insight");
+  if(eqs.length>=3){
+    var cold=eqs[0],mid=eqs[1],warm=eqs[eqs.length-1];
+    ins.textContent="雙穩態：同一個 F = "+signed(p.forcing,1)+" W/m² 下，系統可以停在 "+
+      fmt(cold.T,1)+" °C 的雪球態或 "+fmt(warm.T,1)+" °C 的溫暖態，取決於歷史路徑；"+
+      fmt(mid.T,1)+" °C 的不穩定平衡是分水嶺——衝擊只要跨過它，系統就會被吸往另一態。"+
+      (state.critLow!=null&&state.critHigh!=null?
+        "遲滯寬度約 "+fmt(state.critHigh-state.critLow,1)+" W/m²：凍結需 F < "+signed(state.critLow,2)+
+        "，融化卻需 F > "+signed(state.critHigh,2)+"。":"");
+  }else{
+    ins.textContent="目前參數下只有一個平衡點：回饋增益處處 g < 1（或轉換太寬），冰—反照率正回饋壓不過長波負回饋，"+
+      "溫度隨 F 平滑變化、沒有臨界跳變。把轉換寬度 w 調小或 α_ice 調大，即可進入雙穩態。";
+  }
+  drawTimeChart(); drawNetChart(); drawAlphaChart(); drawHystChart();
+}
+
+/* ---------- simulation control ---------- */
+function advance(years){
+  var p=state.params;
+  var forcingFn=null;
+  if(state.ramp){
+    var startF=p.forcing,rate=state.ramp.rate,target=state.ramp.target;
+    forcingFn=function(tt){
+      var F=startF+rate*tt;
+      return rate>0?Math.min(F,target):Math.max(F,target);
+    };
+  }
+  var traj=integrate(state.T,p,years,0.02,forcingFn);
+  for(var i=1;i<traj.length;i++){
+    state.trajectory.push({t:state.time+traj[i].t,T:traj[i].T,forcing:traj[i].forcing});
+  }
+  if(state.trajectory.length>4000)
+    state.trajectory=state.trajectory.slice(state.trajectory.length-4000);
+  state.T=traj[traj.length-1].T;
+  state.time+=years;
+  if(state.ramp){
+    state.params.forcing=traj[traj.length-1].forcing;
+    syncSliders();
+    if(Math.abs(state.params.forcing-state.ramp.target)<1e-9){
+      $("ramp-note").textContent="掃描完成：F = "+signed(state.params.forcing,1)+
+        " W/m²，T = "+fmt(state.T,1)+" °C（"+regimeLabel(state.T,findEquilibria(state.params))+"）。"+
+        "試著反向掃描回來，觀察跳變發生在不同的 F——這就是遲滯。";
+      stopRamp();
+    }
+  }
+  state.equilibria=findEquilibria(state.params);
+  updateOutputs();
+}
+function setPlaying(on){
+  state.playing=on;
+  $("play").textContent=on?"⏸ 暫停":"▶ 開始時間積分";
+  if(on&&!timer){
+    timer=setInterval(function(){advance(1);},60);
+  }else if(!on&&timer){
+    clearInterval(timer); timer=null;
+  }
+}
+function startRamp(target){
+  var dir=target>state.params.forcing?1:-1;
+  state.ramp={target:target,rate:dir*0.15};
+  $("ramp-stop").disabled=false;
+  $("ramp-note").textContent="掃描中：F 以每年 "+signed(dir*0.15,2)+" W/m² 往 "+
+    signed(target,0)+" 移動，注意溫度跳變的瞬間……";
+  setPlaying(true);
+}
+function stopRamp(){
+  state.ramp=null; $("ramp-stop").disabled=true;
+}
+function shock(T){
+  state.T=T;
+  state.trajectory.push({t:state.time,T:T,forcing:state.params.forcing});
+  updateOutputs();
+}
+function applyPreset(key){
+  if(!PRESETS[key]) return null;
+  stopRamp(); setPlaying(false);
+  state.params=withDefaults(PRESETS[key].params);
+  state.T=PRESETS[key].T; state.time=0; state.preset=key;
+  state.trajectory=[{t:0,T:state.T,forcing:state.params.forcing}];
+  syncSliders(); markPresetButtons(); refreshDerived(true);
+  return state.equilibria;
+}
+var branchTimer=null;
+function setParam(key,value){
+  state.params[key]=Number(value); state.preset=null; markPresetButtons();
+  syncSliders();
+  if(key==="forcing"||key==="heatCap"){ refreshDerived(false); return; }
+  refreshDerived(false);
+  if(branchTimer) clearTimeout(branchTimer);
+  branchTimer=setTimeout(function(){branchTimer=null;refreshDerived(true);},150);
+}
+
+/* ---------- charts (canvas, null-guarded) ---------- */
+function ctx2d(id){
+  var c=$(id); if(!c||!c.getContext) return null;
+  try{ return c.getContext("2d"); }catch(e){ return null; }
+}
+function frame(ctx,W,H,pad,xlab,ylab){
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle="#a9c2da"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t); ctx.lineTo(pad.l,H-pad.b); ctx.lineTo(W-pad.r,H-pad.b); ctx.stroke();
+  ctx.fillStyle="#54687c"; ctx.font="13px system-ui,sans-serif"; ctx.textAlign="center";
+  ctx.fillText(xlab,(pad.l+W-pad.r)/2,H-8);
+  ctx.save(); ctx.translate(16,(pad.t+H-pad.b)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText(ylab,0,0); ctx.restore();
+}
+function gridY(ctx,W,H,pad,yMin,yMax,fmtFn){
+  ctx.font="12px system-ui,sans-serif"; ctx.fillStyle="#54687c";
+  for(var g=0;g<=4;g++){
+    var y=pad.t+(H-pad.t-pad.b)*(1-g/4),v=yMin+(yMax-yMin)*g/4;
+    ctx.strokeStyle="#e3edf7"; ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke();
+    ctx.textAlign="right"; ctx.fillText(fmtFn(v),pad.l-6,y+4);
+  }
+}
+function drawTimeChart(){
+  var ctx=ctx2d("time-chart"); if(!ctx) return;
+  var W=960,H=400,pad={l:64,r:18,t:16,b:44};
+  frame(ctx,W,H,pad,"模擬時間（年）","溫度 T（°C）");
+  var traj=state.trajectory;
+  var tMax=Math.max(50,state.time*1.05);
+  var Ts=traj.map(function(d){return d.T;}).concat(state.equilibria.map(function(e){return e.T;}));
+  var yMin=Math.min.apply(null,Ts)-4,yMax=Math.max.apply(null,Ts)+4;
+  gridY(ctx,W,H,pad,yMin,yMax,function(v){return fmt(v,0);});
+  var iw=W-pad.l-pad.r,ih=H-pad.t-pad.b;
+  function X(t){return pad.l+iw*t/tMax;}
+  function Y(T){return pad.t+ih*(1-(T-yMin)/(yMax-yMin));}
+  state.equilibria.forEach(function(eq){
+    ctx.strokeStyle=eq.stable?"#2e7d32":"#c62828";
+    ctx.setLineDash(eq.stable?[2,4]:[7,5]); ctx.beginPath();
+    ctx.moveTo(pad.l,Y(eq.T)); ctx.lineTo(W-pad.r,Y(eq.T)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=eq.stable?"#2e7d32":"#c62828"; ctx.textAlign="left"; ctx.font="12px system-ui,sans-serif";
+    ctx.fillText((eq.stable?"穩定 ":"不穩定 ")+fmt(eq.T,1)+"°C",pad.l+6,Y(eq.T)-5);
+  });
+  if(traj.length>1){
+    ctx.strokeStyle="#1565c0"; ctx.lineWidth=2.5; ctx.beginPath();
+    traj.forEach(function(d,i){var x=X(d.t),y=Y(d.T); i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+    ctx.stroke();
+  }
+  ctx.fillStyle="#ef6c00"; ctx.beginPath();
+  ctx.arc(X(state.time),Y(state.T),5,0,7); ctx.fill();
+  ctx.fillStyle="#54687c"; ctx.textAlign="center"; ctx.font="12px system-ui,sans-serif";
+  ctx.fillText("0",X(0),H-pad.b+18); ctx.fillText(fmt(tMax,0),X(tMax),H-pad.b+18);
+}
+function drawNetChart(){
+  var ctx=ctx2d("net-chart"); if(!ctx) return;
+  var W=640,H=420,pad={l:58,r:14,t:16,b:44};
+  frame(ctx,W,H,pad,"溫度 T（°C）","淨收支（W/m²）");
+  var p=state.params,Tmin=-70,Tmax=45;
+  var vals=[]; for(var T=Tmin;T<=Tmax;T+=1) vals.push(netFlux(T,p));
+  var yMax=Math.max(20,Math.max.apply(null,vals)*1.1);
+  var yMin=Math.min(-20,Math.min.apply(null,vals)*1.1);
+  gridY(ctx,W,H,pad,yMin,yMax,function(v){return fmt(v,0);});
+  var iw=W-pad.l-pad.r,ih=H-pad.t-pad.b;
+  function X(t){return pad.l+iw*(t-Tmin)/(Tmax-Tmin);}
+  function Y(v){return pad.t+ih*(1-(v-yMin)/(yMax-yMin));}
+  ctx.strokeStyle="#54687c"; ctx.setLineDash([5,4]); ctx.beginPath();
+  ctx.moveTo(pad.l,Y(0)); ctx.lineTo(W-pad.r,Y(0)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle="#1565c0"; ctx.lineWidth=2.5; ctx.beginPath();
+  for(var T2=Tmin;T2<=Tmax;T2+=0.5){
+    var x=X(T2),y=Y(netFlux(T2,p)); T2===Tmin?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  state.equilibria.forEach(function(eq){
+    ctx.fillStyle=eq.stable?"#2e7d32":"#c62828"; ctx.beginPath();
+    ctx.arc(X(eq.T),Y(0),6,0,7); ctx.fill();
+    ctx.textAlign="center"; ctx.font="12px system-ui,sans-serif";
+    ctx.fillText(fmt(eq.T,1)+"°C",X(eq.T),Y(0)-12);
+  });
+  ctx.fillStyle="#ef6c00"; ctx.beginPath();
+  ctx.arc(X(Math.max(Tmin,Math.min(Tmax,state.T))),Y(netFlux(state.T,p)),5,0,7); ctx.fill();
+}
+function drawAlphaChart(){
+  var ctx=ctx2d("alpha-chart"); if(!ctx) return;
+  var W=640,H=420,pad={l:58,r:14,t:16,b:44};
+  frame(ctx,W,H,pad,"溫度 T（°C）","反照率 α / 冰覆蓋");
+  gridY(ctx,W,H,pad,0,1,function(v){return fmt(v,2);});
+  var p=state.params,Tmin=-70,Tmax=45;
+  var iw=W-pad.l-pad.r,ih=H-pad.t-pad.b;
+  function X(t){return pad.l+iw*(t-Tmin)/(Tmax-Tmin);}
+  function Y(v){return pad.t+ih*(1-v);}
+  ctx.strokeStyle="#90caf9"; ctx.lineWidth=2; ctx.beginPath();
+  for(var T=Tmin;T<=Tmax;T+=0.5){
+    var x=X(T),y=Y(iceFraction(T,p)); T===Tmin?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle="#0288d1"; ctx.lineWidth=2.5; ctx.beginPath();
+  for(var T2=Tmin;T2<=Tmax;T2+=0.5){
+    var x2=X(T2),y2=Y(albedo(T2,p)); T2===Tmin?ctx.moveTo(x2,y2):ctx.lineTo(x2,y2);
+  }
+  ctx.stroke();
+  ctx.strokeStyle="#54687c"; ctx.setLineDash([5,4]); ctx.beginPath();
+  ctx.moveTo(X(p.tCenter),pad.t); ctx.lineTo(X(p.tCenter),H-pad.b); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle="#54687c"; ctx.textAlign="center"; ctx.font="12px system-ui,sans-serif";
+  ctx.fillText("T_c = "+fmt(p.tCenter,1)+"°C",X(p.tCenter),pad.t+14);
+  ctx.fillStyle="#ef6c00"; ctx.beginPath();
+  ctx.arc(X(Math.max(Tmin,Math.min(Tmax,state.T))),Y(albedo(state.T,p)),5,0,7); ctx.fill();
+}
+function drawHystChart(){
+  var ctx=ctx2d("hyst-chart"); if(!ctx) return;
+  var W=960,H=460,pad={l:64,r:18,t:16,b:44};
+  frame(ctx,W,H,pad,"輻射強迫 F（W/m²）","平衡溫度 T（°C）");
+  var fMin=-16,fMax=30,yMin=-42,yMax=40;
+  gridY(ctx,W,H,pad,yMin,yMax,function(v){return fmt(v,0);});
+  var iw=W-pad.l-pad.r,ih=H-pad.t-pad.b;
+  function X(F){return pad.l+iw*(F-fMin)/(fMax-fMin);}
+  function Y(T){return pad.t+ih*(1-(T-yMin)/(yMax-yMin));}
+  ctx.fillStyle="#54687c"; ctx.font="12px system-ui,sans-serif"; ctx.textAlign="center";
+  for(var F=-15;F<=30;F+=5) ctx.fillText(signed(F,0),X(F),H-pad.b+18);
+  (state.branches||[]).forEach(function(pt){
+    if(pt.T<yMin||pt.T>yMax) return;
+    ctx.fillStyle=!pt.stable?"#c62828":(pt.T>-15?"#ef6c00":"#0288d1");
+    ctx.beginPath(); ctx.arc(X(pt.forcing),Y(pt.T),2.6,0,7); ctx.fill();
+  });
+  // scan trajectory in (F,T) space
+  var traj=state.trajectory;
+  if(traj.length>1){
+    ctx.strokeStyle="rgba(30,30,30,.55)"; ctx.lineWidth=1.6; ctx.beginPath();
+    traj.forEach(function(d,i){
+      var x=X(Math.max(fMin,Math.min(fMax,d.forcing))),y=Y(Math.max(yMin,Math.min(yMax,d.T)));
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    });
+    ctx.stroke();
+  }
+  ctx.fillStyle="#111"; ctx.beginPath();
+  ctx.arc(X(Math.max(fMin,Math.min(fMax,state.params.forcing))),
+          Y(Math.max(yMin,Math.min(yMax,state.T))),5.5,0,7); ctx.fill();
+  ctx.strokeStyle="#fff"; ctx.lineWidth=1.6; ctx.stroke();
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll("#presets button").forEach(function(b){
+  b.addEventListener("click",function(){applyPreset(b.getAttribute("data-preset"));});
+});
+SLIDERS.forEach(function(s){
+  $(s[0]).addEventListener("input",function(){setParam(s[1],$(s[0]).value);});
+});
+$("play").addEventListener("click",function(){setPlaying(!state.playing);});
+$("step-year").addEventListener("click",function(){advance(10);});
+$("shock-cold").addEventListener("click",function(){shock(-30);});
+$("shock-warm").addEventListener("click",function(){shock(25);});
+$("reset-traj").addEventListener("click",function(){
+  state.time=0;
+  state.trajectory=[{t:0,T:state.T,forcing:state.params.forcing}];
+  updateOutputs();
+});
+$("ramp-down").addEventListener("click",function(){startRamp(-16);});
+$("ramp-up").addEventListener("click",function(){startRamp(30);});
+$("ramp-stop").addEventListener("click",function(){stopRamp();setPlaying(false);});
+
+syncSliders(); markPresetButtons(); refreshDerived(true);
+
+window.__app={
+  state:state,PRESETS:PRESETS,DEFAULTS:DEFAULTS,S0:S0,A_OLR:A_OLR,
+  withDefaults:withDefaults,iceFraction:iceFraction,albedo:albedo,
+  dAlbedoDT:dAlbedoDT,absorbed:absorbed,olr:olr,netFlux:netFlux,
+  dNetDT:dNetDT,feedbackGain:feedbackGain,co2Multiple:co2Multiple,
+  findEquilibria:findEquilibria,criticalForcing:criticalForcing,
+  integrate:integrate,hysteresisBranches:hysteresisBranches,
+  applyPreset:applyPreset,setParam:setParam,advance:advance,shock:shock,
+  startRamp:startRamp,stopRamp:stopRamp,setPlaying:setPlaying,
+  regimeLabel:regimeLabel,refreshDerived:refreshDerived
+};
+</script>
+</body>
+</html>
